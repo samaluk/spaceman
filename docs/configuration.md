@@ -33,7 +33,8 @@ untouched.
 
 The parser rejects unknown fields. The root must set `version = 1` and may include `[settings]`,
 `[settings.gaps]`, `[shortcuts]` (see [Shortcuts](#shortcuts)), `[labs]` (see [Labs](#labs)), and
-repeated `[[rules]]` and `[[workspaces]]` tables.
+repeated `[[rules]]`, `[[workspaces]]`, and `[[displays]]` (see
+[Per-Display Gaps](#per-display-gaps-lab)) tables.
 
 ```toml
 version = 1
@@ -222,6 +223,38 @@ set|get|reset`), `gaps.outer` reads or writes `outer` itself while `gaps.<edge>`
 report resolved edge padding; setting an edge to `0` while `outer` is non-zero keeps an explicit `0`
 until `spaceman config reset gaps.<edge>` restores inheritance from `outer`.
 
+### Per-Display Gaps (Lab)
+
+With `[labs] per_display_gaps = true`, a `[[displays]]` entry gives one display its own gaps. For
+example, a 37 pt custom bar on a notched MacBook, where macOS already reserves 32 pt, and on an
+external display, where it reserves nothing:
+
+```toml
+[labs]
+per_display_gaps = true
+
+[settings.gaps]
+top = 37                              # every display without its own value
+
+[[displays]]
+monitor = "main"                      # "main", "secondary", a display UUID, or an exact name
+gaps = { top = 5 }                    # the notch's 32 pt plus 5
+```
+
+- `monitor` takes the same selectors as `[[workspaces]]`; `spaceman displays` lists each display's
+  UUID, name, and usable frame. `main` follows the main display, so use a UUID or name for a value
+  that belongs to one physical display.
+- `gaps` takes the keys and ranges of `[settings.gaps]`. Keys left out use the `[settings.gaps]`
+  values, except that an entry's own `outer` covers every edge that entry leaves out.
+- When several entries name the same display, only the most specific applies: UUID, then name, then
+  `main` or `secondary`. File order doesn't matter, and entries don't combine. An entry with no
+  gaps restores the shared values even when a less specific entry would override them.
+- Displays no entry names use `[settings.gaps]`, and entries for disconnected displays wait until
+  the display returns. A workspace uses the gaps of the display it is on, in Fullscreen Layout too.
+- Entries are validated but have no effect while the Lab is off. They are edited in `config.toml`
+  only and reload live; Settings › Layout and `spaceman config set gaps.<key>` edit the shared
+  values. `single_window_max_width`, `single_window_max_height`, and `layout` stay shared.
+
 ## Shortcuts
 
 `[shortcuts]` configures Spaceman's global hotkeys and reloads live without a restart:
@@ -290,7 +323,7 @@ glyph and label; the menu still lists every display), or `"off"` (no menu-bar it
 `[labs]` gates experimental features, all `false` by default. With all switches off, no extra
 shortcuts register and behavior is unchanged. Unknown keys are config errors, though retired Lab
 booleans from earlier releases remain accepted on read so upgrades never break existing files.
-Settings › Labs groups the eight switches under `Focus`, `Window tools`, `Switching`, and `Diagnostics`, and
+Settings › Labs groups the nine switches under `Focus`, `Window tools`, `Switching`, and `Diagnostics`, and
 `spaceman config set|get|reset labs.<key>` edits them from Terminal:
 
 ```toml
@@ -303,6 +336,7 @@ command_tab = false         # cross-workspace ⌘Tab Desk Switcher with crash wa
 swipe_scrub = false         # finger-tracked Workspace HUD swipe picker
 focus_border = false        # highlight ring around the focused window
 dim_inactive_displays = false # subtle dark wash over inactive displays
+per_display_gaps = false    # gaps and screen edges per display, from [[displays]]
 ```
 
 - `scratchpad`: enables `Option+\` / `Option+Shift+\` and `spaceman ctl scratchpad` live (see
@@ -326,6 +360,7 @@ dim_inactive_displays = false # subtle dark wash over inactive displays
   returns immediately on pause, quit, or crash (see [Controls › ⌘Tab Switcher](controls.md#tab-switcher-lab)).
 - `focus_border`: draws a subtle click-through highlight ring around the focused window.
 - `dim_inactive_displays`: dims inactive displays when multiple displays are connected.
+- `per_display_gaps`: applies `[[displays]]` gaps (see [Per-Display Gaps](#per-display-gaps-lab)).
 - `swipe_scrub`: turns horizontal trackpad workspace swipes into a finger-tracked Workspace HUD
   picker that previews across workspaces and commits one switch on release (see
   [Controls](controls.md)).

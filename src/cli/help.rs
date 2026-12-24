@@ -193,12 +193,14 @@ pub(crate) fn config_help(executable: &str) -> String {
         "  labs.swipe_scrub            true | false  Interactive finger-tracked swipe picker in the HUD",
         "  labs.focus_border           true | false  Highlight ring around the focused window",
         "  labs.dim_inactive_displays  true | false  Subtle dark wash over inactive displays",
+        "  labs.per_display_gaps       true | false  Gaps and screen edges per display ([[displays]])",
         "",
         "Notes:",
         "  - Respects SPACEMAN_CONFIG and SPACEMAN_APPLICATION_SUPPORT.",
         "  - Every write is validated against version-1 schema and replaced atomically.",
         "  - 'reset' removes a key, and any table it empties, back to its default.",
-        "  - settings.workspace_order is file-only (edit in config.toml; visible in 'config show').",
+        "  - settings.workspace_order and [[displays]] are file-only (edit in config.toml; visible in",
+        "    'config show').",
     ]
     .join("\n")
 }

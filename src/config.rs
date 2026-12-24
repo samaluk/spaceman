@@ -4,6 +4,7 @@ use serde::Deserialize;
 
 mod choices;
 mod disposition;
+mod gaps;
 mod labs;
 mod launch;
 mod paths;
@@ -13,6 +14,8 @@ pub use choices::{
     HudPosition, HudStyle, LayoutMode, MenuBarIcon, MouseFollowsFocus, RouteWindows, UpdateChannel,
 };
 pub use disposition::{DispositionPatch, Management};
+pub use gaps::DisplaySpacing;
+use gaps::{RawDisplay, RawGaps};
 use labs::RawLabs;
 pub use labs::{LabFeature, LabsConfig, LabsDoc};
 pub use launch::WorkspaceLaunch;
@@ -32,7 +35,7 @@ pub use write::{
 use crate::{
     DisplaySelector, ObservedWindow, WorkspaceId, Workspaces,
     shortcuts::{RawShortcuts, Shortcuts},
-    spacing::{Spacing, SpacingKey, check_outer},
+    spacing::{Spacing, SpacingKey},
     swipe::{Fingers, SwipeThreshold},
 };
 
@@ -52,7 +55,6 @@ struct AppSettings {
     pause_on_builtin_display: bool,
     per_display_workspaces: bool,
     float_new_windows: bool,
-    spacing: Spacing,
 }
 
 impl Default for AppSettings {
@@ -72,7 +74,6 @@ impl Default for AppSettings {
             pause_on_builtin_display: false,
             per_display_workspaces: false,
             float_new_windows: false,
-            spacing: Spacing::default(),
         }
     }
 }
@@ -80,6 +81,7 @@ impl Default for AppSettings {
 #[derive(Clone, Debug, Default)]
 pub struct Config {
     settings: AppSettings,
+    spacing: DisplaySpacing,
     labs: LabsConfig,
     rules: Vec<WindowRule>,
     workspace_monitors: Vec<(WorkspaceId, DisplaySelector)>,
@@ -131,6 +133,8 @@ struct RawConfig {
     rules: Vec<RawWindowRule>,
     #[serde(default)]
     workspaces: Vec<RawWorkspace>,
+    #[serde(default)]
+    displays: Vec<RawDisplay>,
     #[serde(default)]
     shortcuts: RawShortcuts,
 }
@@ -201,43 +205,20 @@ impl Default for RawSettings {
     }
 }
 
-/// `[settings.gaps]`, read wide so out-of-range values get a clear message.
-#[derive(Default, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RawGaps {
-    inner: Option<i64>,
-    outer: Option<i64>,
-    top: Option<i64>,
-    bottom: Option<i64>,
-    left: Option<i64>,
-    right: Option<i64>,
-}
-
 impl RawSettings {
     fn spacing(&self) -> Result<Spacing, String> {
-        let gaps = &self.gaps;
-        let outer = gaps.outer.map(check_outer).transpose()?;
-        let mut spacing = Spacing::default();
+        let mut spacing = self.gaps.over(Spacing::NONE)?;
         for (key, value) in [
-            (SpacingKey::Inner, gaps.inner),
-            (SpacingKey::Top, gaps.top),
-            (SpacingKey::Bottom, gaps.bottom),
-            (SpacingKey::Left, gaps.left),
-            (SpacingKey::Right, gaps.right),
             (
                 SpacingKey::SingleWindowMaxWidth,
-                Some(self.single_window_max_width),
+                self.single_window_max_width,
             ),
             (
                 SpacingKey::SingleWindowMaxHeight,
-                Some(self.single_window_max_height),
+                self.single_window_max_height,
             ),
         ] {
-            let value = match value {
-                Some(value) => key.check(value)?,
-                None => key.fallback(outer),
-            };
-            key.set(&mut spacing, value);
+            key.set(&mut spacing, key.check(value)?);
         }
         Ok(spacing)
     }
@@ -412,6 +393,11 @@ impl Config {
         }
         let mut shortcuts = raw.shortcuts.parse()?;
         shortcuts.scratchpad = raw.labs.scratchpad;
+        let spacing = DisplaySpacing::parse(
+            raw.settings.spacing()?,
+            &raw.displays,
+            raw.labs.per_display_gaps,
+        )?;
         Ok(Self {
             settings: AppSettings {
                 hud: raw.settings.hud,
@@ -428,8 +414,8 @@ impl Config {
                 pause_on_builtin_display: raw.settings.pause_on_builtin_display,
                 per_display_workspaces: raw.settings.per_display_workspaces,
                 float_new_windows: raw.settings.float_new_windows,
-                spacing: raw.settings.spacing()?,
             },
+            spacing,
             labs: raw.labs.into(),
             rules,
             workspace_monitors,
@@ -553,10 +539,17 @@ impl Config {
             .chain(WorkspaceId::all().filter(|workspace| !self.workspace_order.contains(workspace)))
     }
 
-    /// Gaps between tiles, outer screen padding and the lone-window width/height caps.
+    /// Gaps between tiles, outer screen padding and the lone-window width/height caps, on a
+    /// display without gaps of its own.
     #[must_use]
     pub const fn spacing(&self) -> Spacing {
-        self.settings.spacing
+        self.spacing.default_spacing()
+    }
+
+    /// [`Self::spacing`] with each display's own gaps: what layout asks, display by display.
+    #[must_use]
+    pub const fn display_spacing(&self) -> &DisplaySpacing {
+        &self.spacing
     }
 
     pub fn load() -> Result<Self, String> {

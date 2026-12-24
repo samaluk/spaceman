@@ -1,3 +1,5 @@
+#[cfg(target_os = "macos")]
+mod gaps;
 mod launch;
 
 use crate::{AppInstanceId, PhysicalWindowId, Rect};

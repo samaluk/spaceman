@@ -32,10 +32,15 @@ impl DisplayWatch {
 }
 
 impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
-    /// How tiles fill `output`: its frame with the configured gaps, padding, width cap and layout.
+    /// How tiles fill `output`: its frame with that display's gaps and padding, and the
+    /// configured width cap and layout.
     pub(super) fn layout_settings(&self, output: crate::Rect) -> Settings {
+        let spacing = match &self.displays.known {
+            Some(outputs) => self.config.display_spacing().on(outputs, output),
+            None => self.config.spacing(),
+        };
         Settings::for_output(output)
-            .spaced(self.config.spacing())
+            .spaced(spacing)
             .with_layout(self.config.layout())
     }
 
@@ -75,6 +80,12 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
     /// parked window is due a re-park against them.
     pub(super) fn note_outputs(&mut self, outputs: &macos::DisplayOutputs) {
         let first_seen = self.displays.known.is_none();
+        // `main`, `secondary` or a name can now mean another display, so a tile that stays put
+        // may owe a gap change smaller than the frame tolerance.
+        if self.config.display_spacing().varies() && self.displays.known.as_ref() != Some(outputs) {
+            self.exact_spacing_workspaces
+                .extend(WorkspaceId::all_slots());
+        }
         let changed = self
             .displays
             .known
