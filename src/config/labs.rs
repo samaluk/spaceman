@@ -196,6 +196,8 @@ define_labs! {
         FocusBorder => focus_border ("focus_border"),
         /// Subtle dark wash over inactive displays when multiple displays are connected (#886).
         DimInactiveDisplays => dim_inactive_displays ("dim_inactive_displays"),
+        /// `[[displays]]` entries give a display its own gaps and screen edges (#359).
+        PerDisplayGaps => per_display_gaps ("per_display_gaps"),
     ],
     retired: [
         portrait_edge_rows,

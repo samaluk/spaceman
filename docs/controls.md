@@ -290,7 +290,7 @@ feature, or Lab:
 - `spaceman://settings[/<pane>[/<focus>]]`: `general`, `layout`, `rules`, `workspaces`,
   `shortcuts`, `activity` (falls back to `general` while `[labs] activity = false`), or `labs`
 - `spaceman://labs[/<slug>]`: `scratchpad`, `activity`, `focus-follows-mouse`, `window-overlay`,
-  `command-tab`, `swipe-scrub`, `focus-border`, or `dim-inactive-displays`
+  `command-tab`, `swipe-scrub`, `focus-border`, `dim-inactive-displays`, or `per-display-gaps`
 - `spaceman://features/<slug>`: feature jump such as `workspaces`, `rules`, `shortcuts`, `gaps`,
   `hud`, `menu-bar-icon`, `mouse-follows-focus`, or `single-window-height`
 

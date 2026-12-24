@@ -143,7 +143,7 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
     /// Rules apply to windows from now on; named workspaces and display assignments update.
     /// New named workspaces get their hotkeys at the next restart.
     pub(super) fn replace_config(&mut self, config: Config) {
-        if config.spacing() != self.config.spacing() {
+        if config.display_spacing() != self.config.display_spacing() {
             self.exact_spacing_workspaces
                 .extend(WorkspaceId::all_slots());
         }
@@ -478,7 +478,7 @@ impl<B: WorkspaceBackend> WorkspaceRuntime<B> {
                 .collect()
         });
         let persisted_workspace_state = workspaces.state();
-        let has_spacing = !config.spacing().is_none();
+        let has_spacing = !config.display_spacing().is_none();
         Self {
             backend,
             scope,

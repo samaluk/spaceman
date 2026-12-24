@@ -164,7 +164,7 @@ reopen `/Applications/Spaceman.app` so startup recovery restores them; see
 
 ## Documentation
 
-- [Configuration](docs/configuration.md): `config.toml` schema, window rules, workspace launch/display settings, gaps, shortcuts, and Labs
+- [Configuration](docs/configuration.md): `config.toml` schema, window rules, workspace launch/display settings, [per-display gaps](docs/configuration.md#per-display-gaps-lab), shortcuts, and Labs
 - [Controls](docs/controls.md): keyboard shortcuts, pointer drag/resize, trackpad swipes, Labs UI, menu bar, CLI, and `spaceman://` deep links
 - [Recovery and uninstall](docs/recovery.md): pause, quit, crash recovery, `spaceman doctor`, and safe removal
 - [Security and privacy](docs/security-and-privacy.md): Accessibility scope, local state files, updater verification, and private APIs

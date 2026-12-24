@@ -42,6 +42,10 @@ fn swipe_scrub_copy(_: Modifiers) -> String {
     "Glides across workspaces in the HUD while swiping; switches on lift".to_owned()
 }
 
+fn per_display_gaps_copy(_: Modifiers) -> String {
+    "Gives a display its own gaps, set under [[displays]] in config.toml".to_owned()
+}
+
 fn activity_copy(_: Modifiers) -> String {
     "Adds the Activity pane to the sidebar for logs and diagnostics".to_owned()
 }
@@ -84,6 +88,11 @@ const GROUPS: [(&str, &str, &[Lab]); 4] = [
                 window_overlay_copy,
             ),
             (LabFeature::Scratchpad, "Scratchpad", scratchpad_copy),
+            (
+                LabFeature::PerDisplayGaps,
+                "Per-display gaps",
+                per_display_gaps_copy,
+            ),
         ],
     ),
     (
@@ -129,13 +138,14 @@ pub fn pane(ui: &Ui, p: Paint) -> El {
                         move |ui| {
                             let on = !ui.doc.lab(feature);
                             ui.edit(|doc| doc.set_lab(feature, on));
-                            if ui.error.is_none()
-                                && matches!(
-                                    feature,
-                                    LabFeature::FocusBorder | LabFeature::DimInactiveDisplays
-                                )
-                            {
-                                ui.send_action(UiAction::SetFocusLab(feature, on));
+                            if ui.error.is_none() {
+                                match feature {
+                                    LabFeature::FocusBorder | LabFeature::DimInactiveDisplays => {
+                                        ui.send_action(UiAction::SetFocusLab(feature, on));
+                                    }
+                                    LabFeature::PerDisplayGaps => ui.send_action(UiAction::Retile),
+                                    _ => {}
+                                }
                             }
                         },
                     );

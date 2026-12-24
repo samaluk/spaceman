@@ -13,8 +13,8 @@ use spaceman::{
 use super::{
     Outcome,
     document::{
-        ConfigDoc, EffectiveSettings, LabsDoc, RuleView, SettingsDoc, ShortcutsDoc, WorkspaceDoc,
-        resolve_config_path, to_json_pretty,
+        ConfigDoc, DisplayDoc, EffectiveSettings, LabsDoc, RuleView, SettingsDoc, ShortcutsDoc,
+        WorkspaceDoc, resolve_config_path, to_json_pretty,
     },
     help,
     workspaces::split_json_flag,
@@ -36,6 +36,7 @@ struct ShowOutput {
     labs: Option<LabsDoc>,
     rules: Vec<RuleView>,
     workspaces: Vec<WorkspaceDoc>,
+    displays: Vec<DisplayDoc>,
     #[serde(skip_serializing_if = "Option::is_none")]
     shortcuts: Option<ShortcutsDoc>,
 }
@@ -288,6 +289,7 @@ impl Key {
             Self::Lab(LabFeature::SwipeScrub) => "labs.swipe_scrub",
             Self::Lab(LabFeature::FocusBorder) => "labs.focus_border",
             Self::Lab(LabFeature::DimInactiveDisplays) => "labs.dim_inactive_displays",
+            Self::Lab(LabFeature::PerDisplayGaps) => "labs.per_display_gaps",
         }
     }
 
@@ -366,6 +368,7 @@ fn run_show(args: &[&str], path_override: Option<&Path>) -> Result<String, Strin
             labs: doc.labs.and_then(LabsDoc::active),
             rules,
             workspaces: doc.workspaces,
+            displays: doc.displays,
             shortcuts: doc.shortcuts,
         })
     } else {

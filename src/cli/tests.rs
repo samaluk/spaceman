@@ -8,6 +8,7 @@ use spaceman::{AppInstanceId, ObservedWindow, PhysicalWindowId, Rect};
 
 mod builtin_display;
 mod config;
+mod display_gaps;
 mod edits;
 mod labs;
 mod regressions;
